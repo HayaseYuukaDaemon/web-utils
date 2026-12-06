@@ -23,6 +23,7 @@ type ProviderPatch struct {
 	Proxies     yaml.Node `yaml:"proxies"`
 	ProxyGroups yaml.Node `yaml:"proxy-groups"`
 	Rules       yaml.Node `yaml:"rules"`
+	Secret      string    `yaml:"secret"`
 }
 
 type ProxyApp struct {
@@ -121,6 +122,12 @@ func ProcessCIAProxy(config *yaml.Node, patch *ProviderPatch) ([]byte, error) {
 
 	// 处理patch
 	if patch != nil {
+		// 覆写 secret
+		if patch.Secret != "" && wrappedYAML.GetMapValue("secret") != nil {
+			if err := wrappedYAML.SetMapValue("secret", patch.Secret); err != nil {
+				return nil, fmt.Errorf("failed to modify secret: %w", err)
+			}
+		}
 		// 构造 patch 代理的 names
 		patchProxyNames := []string{}
 		if err := WrapYAML(&patch.Proxies).IterateList(func(i int, item *EditableYAML) error {
